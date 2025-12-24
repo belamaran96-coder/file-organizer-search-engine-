@@ -1,0 +1,53 @@
+import os
+from indexer import Indexer
+from search import SearchEngine
+from organizer import organize
+
+# Configuration
+DOCS_DIR = "docs"
+INDEX_PATH = "index.pkl"
+
+def main():
+    # 1. Load or Build Index
+    if os.path.exists(INDEX_PATH):
+        print("Loading existing index...")
+        indexer = Indexer.load(INDEX_PATH)
+        # Optional: update index if new files were added
+        indexer.index_directory(DOCS_DIR)
+        indexer.save(INDEX_PATH)
+    else:
+        print("Building new index...")
+        indexer = Indexer()
+        indexer.index_directory(DOCS_DIR)
+        indexer.save(INDEX_PATH)
+
+    if not indexer.documents:
+        print("ERROR: No documents found! Put some .txt files in the 'docs' folder.")
+        return
+
+    # 2. Init Search Engine
+    engine = SearchEngine(indexer)
+
+    # 3. Search Loop
+    while True:
+        query = input("\nSearch Query (or 'q' to quit): ")
+        if query.lower() == 'q':
+            break
+        
+        results = engine.search(query)
+        
+        if not results:
+            print("No matches found.")
+            continue
+
+        print(f"\nTop matches for '{query}':")
+        for path, score in results:
+            print(f"  [{score:.2f}] {path}")
+
+        # 4. Organize Option
+        choice = input("Do you want to copy these files to a folder? (y/n): ")
+        if choice.lower() == 'y':
+            organize(results)
+
+if __name__ == "__main__":
+    main()
